@@ -1,26 +1,322 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   pomodoryzz — lenguaje visual "sumi-e"
+   --------------------------------------------------------------------------
+   Tinta sobre papel washi. La referencia no es el cristal esmerilado genérico
+   sino el shoji: papel de arroz translúcido montado sobre listones finos. De
+   ahí que las superficies no lleven un borde uniforme, sino una línea clara
+   arriba (la luz que atraviesa el papel) y sombra abajo.
+
+   IMPORTANTE: las clases propias van dentro de `@layer`. Una regla escrita
+   fuera de toda capa gana a cualquier utilidad de Tailwind —que sí vive en
+   `@layer utilities`—, así que `.shoji { position: relative }` acabaría
+   anulando un `fixed` puesto en el marcado.
+   ========================================================================== */
+
+@theme {
+  /* Tinta: nunca negro puro. El sumi tira a cálido y a verde muy apagado. */
+  --color-ink-950: #070605;
+  --color-ink-900: #0b0a09;
+  --color-ink-800: #131110;
+  --color-ink-700: #1d1917;
+  --color-ink-600: #2a2521;
+
+  /* Papel: el blanco tampoco es blanco. El washi es crudo, casi arena. */
+  --color-washi-50: #f6f1e6;
+  --color-washi-100: #efe7d8;
+  --color-washi-200: #ded3c0;
+  --color-washi-300: #c1b5a1;
+  --color-washi-400: #8f8577;
+
+  /* Colores tradicionales japoneses, uno por fase del ciclo. */
+  --color-shu: #d9442f; /* 朱 bermellón — concentración y sello hanko */
+  --color-shu-bright: #f4674a;
+  --color-matcha: #8aa676; /* 抹茶 — descanso corto */
+  --color-ai: #5b7fa3; /* 藍 índigo — descanso largo */
+  --color-kin: #d4ad2e; /* 金 oro — recompensas */
+
+  --font-display: var(--font-mincho), "Yu Mincho", "Hiragino Mincho ProN",
+    "Noto Serif JP", Georgia, serif;
+  --font-sans: var(--font-gothic), "Yu Gothic", "Hiragino Sans", "Noto Sans JP",
+    system-ui, sans-serif;
+
+  --radius-shoji: 2px;
+  --radius-card: 4px;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Acento activo. Lo reescribe [data-mode] según la fase en curso. */
+  --accent: var(--color-shu);
+  --accent-bright: var(--color-shu-bright);
+
+  /* Capas de papel: opacidades crecientes de washi sobre la tinta. */
+  --paper-1: rgb(239 231 216 / 0.05);
+  --paper-2: rgb(239 231 216 / 0.09);
+  --paper-3: rgb(239 231 216 / 0.13);
+  --paper-edge: rgb(239 231 216 / 0.19);
+  --paper-light: rgb(246 241 230 / 0.32);
+
+  --text-strong: rgb(248 244 235 / 0.98);
+  --text: rgb(239 231 216 / 0.86);
+  --text-muted: rgb(222 211 192 / 0.64);
+  --text-faint: rgb(193 181 161 / 0.44);
+
+  --blur-shoji: blur(20px) saturate(1.2);
+
+  /* El papel no proyecta sombras duras: se posa. */
+  --shadow-panel: 0 18px 48px rgb(7 6 5 / 0.55);
+  --shadow-lift: 0 28px 70px rgb(7 6 5 / 0.62);
+
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-mode="shortBreak"] {
+  --accent: var(--color-matcha);
+  --accent-bright: #a4bd90;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+[data-mode="longBreak"] {
+  --accent: var(--color-ai);
+  --accent-bright: #7fa2c4;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-ink-950);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-feature-settings: "palt" 1;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 40%, transparent);
+    color: var(--text-strong);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 3px;
+    border-radius: 1px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* --------------------------------------------------------------------------
+   Componentes
+   -------------------------------------------------------------------------- */
+
+@layer components {
+  /* Los kanji decorativos caen a las fuentes japonesas del sistema: cargar el
+     subconjunto japonés completo de Google Fonts costaría megabytes para una
+     docena de glifos. */
+  .kanji {
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP",
+      "MS Mincho", serif;
+    font-weight: 400;
+  }
+
+  /* Grano de papel washi. Sin él, los degradados del fondo muestran bandas y la
+     superficie se ve digital; el ruido rompe la banda y sugiere fibra. */
+  .washi-grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.42;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+  }
+
+  .shoji {
+    /* Necesario para anclar el ::before del listón. Al estar en `components`,
+       una utilidad como `fixed` en el marcado sigue ganando a esta regla. */
+    position: relative;
+    background: linear-gradient(
+      170deg,
+      var(--paper-2) 0%,
+      var(--paper-1) 45%,
+      rgb(7 6 5 / 0.3) 100%
+    );
+    backdrop-filter: var(--blur-shoji);
+    -webkit-backdrop-filter: var(--blur-shoji);
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
+  }
+
+  /* El listón superior del marco: la luz entra por arriba. */
+  .shoji::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--paper-light) 22%,
+      var(--paper-light) 78%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .shoji-flat {
+    background: var(--paper-1);
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--radius-shoji);
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  /* Los dígitos del temporizador en serif mincho, no en la mono de rigor. Es la
+     decisión tipográfica que más define la pantalla. */
+  .timer-digits {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--text-strong);
+    text-shadow:
+      0 2px 30px rgb(7 6 5 / 0.8),
+      0 0 60px color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+
+  .eyebrow {
+    font-size: 0.6875rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    font-weight: 500;
+  }
+
+  /* Texto vertical, como en las cartelas de caligrafía. */
+  .tategaki {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: 0.32em;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Movimiento
+   -------------------------------------------------------------------------- */
+
+@keyframes ink-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+/* El sello se estampa: baja de golpe, aplasta un punto y se asienta. */
+@keyframes hanko-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.55) rotate(var(--seal-tilt, -4deg));
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.93) rotate(var(--seal-tilt, -4deg));
+  }
+  75% {
+    transform: scale(1.04) rotate(var(--seal-tilt, -4deg));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(var(--seal-tilt, -4deg));
+  }
+}
+
+/* Halo de tinta que se expande al estampar. */
+@keyframes ink-bloom {
+  from {
+    opacity: 0.55;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@layer utilities {
+  .animate-ink-rise {
+    animation: ink-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-hanko {
+    animation: hanko-stamp 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+
+  .animate-breathe {
+    animation: breathe 5.5s ease-in-out infinite;
+  }
+
+  .scrollbar-ink {
+    scrollbar-width: thin;
+    scrollbar-color: var(--paper-edge) transparent;
+  }
+
+  .scrollbar-ink::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-ink::-webkit-scrollbar-thumb {
+    background: var(--paper-edge);
+    border-radius: 3px;
+  }
+
+  .scrollbar-ink::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Respeta la preferencia del sistema y el interruptor propio de ajustes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

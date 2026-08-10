@@ -1,36 +1,138 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
 
-## Getting Started
+# pomodoryzz
 
-First, run the development server:
+**Un temporizador Pomodoro donde el progreso es una pincelada de tinta.**
+
+Sin cuenta · sin servidor · sin seguimiento · sin funciones de pago
+
+</div>
+
+---
+
+## Qué es
+
+Un temporizador Pomodoro completo, construido alrededor de una idea visual: el
+anillo de progreso no es una barra ni un arco de grosor constante, sino un
+**ensō** —el círculo que la caligrafía zen pinta de un solo trazo— que se va
+pintando conforme avanza la sesión. Cuando el círculo se cierra, el pomodoro
+está completo. Cada sesión terminada estampa un **sello hanko** en el registro
+del día.
+
+## Funciones
+
+- **Ciclos Pomodoro** configurables: concentración, descanso corto y descanso
+  largo, con arranque automático opcional por separado para cada tipo.
+- **Tareas anidadas con registro de tiempo.** Marcas una tarea como foco y los
+  minutos se le suman solos. El total sube hasta las tareas padre, así que un
+  proyecto muestra la suma real de todas sus subtareas sin que lleves la cuenta.
+- **Rachas, meta diaria y sellos.** Un sello por pomodoro, uno grande al cumplir
+  la meta del día, y una cadena de días consecutivos que aguanta hasta que pasa
+  una jornada entera sin trabajar.
+- **Ventana flotante** (Document Picture-in-Picture) que se mantiene sobre las
+  demás ventanas, con el anillo en vivo y su propio botón de control.
+- **Sonido ambiente** —lluvia, viento, río, noche— sintetizado en el navegador
+  con la Web Audio API. Cero archivos de audio, cero peticiones de red.
+- **Cuatro escenas de fondo** dibujadas en SVG, más tus propias fotos.
+- **Instalable y funcional sin conexión** como aplicación (PWA).
+- **Español e inglés**, con rutas y `hreflang` propios.
+
+## Las tres decisiones técnicas que definen el proyecto
+
+### 1. El temporizador no resta, ancla
+
+Un `setInterval` que descuenta un segundo cada segundo se desvía: los
+navegadores estrangulan los temporizadores de las pestañas en segundo plano
+hasta una vez por minuto, y suspender el equipo lo detiene del todo.
+
+Aquí el estado guarda `endsAt`, un instante absoluto del reloj del sistema, y el
+tiempo restante **siempre** se deriva de `endsAt - now`. Un Web Worker marca el
+ritmo para que la animación siga fluida con la pestaña oculta, pero aunque se
+pierdan todos los pulsos la cuenta sigue siendo exacta. Cierra el portátil a
+mitad de un pomodoro: al volver, la sesión está donde tocaba, y si venció
+mientras no estabas, se acredita igual.
+
+### 2. El ensō es un polígono, no un trazo
+
+Un `stroke` tiene grosor constante: es una tubería. Un trazo de pincel nace fino
+cuando las cerdas tocan el papel, engorda con la presión y se afila al
+levantarse.
+
+`src/components/enso/geometry.ts` genera el contorno recorriendo el borde
+exterior con radio `r + w(t)/2` y volviendo por el interior con `r - w(t)/2`,
+donde `w(t)` sigue un perfil de presión. Encima, un filtro de ruido fractal
+desplaza los bordes para dar la irregularidad de las cerdas sobre la fibra, y
+una máscara animada revela la pincelada de principio a fin.
+
+### 3. La CSP obliga a renderizar en cada petición
+
+La política de seguridad usa un nonce distinto por respuesta. Eso es
+incompatible con el prerenderizado estático: el HTML se fabricaría durante el
+build, donde no existe ningún nonce, y el navegador bloquearía todos los
+scripts. La salida fácil —añadir `'unsafe-inline'`— desactiva precisamente la
+protección contra XSS que justifica tener una CSP.
+
+Se eligió pagar el render. Los detalles están en [`SECURITY.md`](./SECURITY.md).
+
+## Seguridad y privacidad
+
+No hay backend, ni cuentas, ni analítica, ni cookies, ni peticiones a terceros.
+Lo que sí hay:
+
+- **CSP estricta** con nonce por petición y `strict-dynamic`.
+- **Validación con Zod** de todo lo que se lee de `localStorage`, que es
+  territorio editable por el usuario y por cualquier extensión.
+- **Verificación de imágenes por firma real** y recodificación completa en
+  canvas, que descarta metadatos, datos anexados y archivos políglota.
+- **Saneado de caracteres bidireccionales** en todo texto guardado, contra
+  ataques *Trojan Source*.
+- **Una sola dependencia de producción** (`zod`), con auditoría, CodeQL y
+  Dependabot en CI.
+
+Todo está detallado en [`SECURITY.md`](./SECURITY.md).
+
+## Stack
+
+Next.js 16 (App Router) · React 19 · TypeScript en modo estricto ·
+Tailwind CSS v4 · Zod
+
+Sin librería de estado: el almacén usa `useSyncExternalStore` y son unas cien
+líneas. Sin librería de animación: CSS y SVG bastan. Sin envoltorio de
+IndexedDB: la API nativa se usa directamente.
+
+## Desarrollo
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Build de producción |
+| `npm run start` | Sirve el build |
+| `npm run lint` | ESLint |
+| `npm run icons` | Regenera los PNG del manifiesto desde `icon.svg` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Las convenciones del repositorio están en [`AGENTS.md`](./AGENTS.md).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Estructura
 
-## Learn More
+```
+src/
+├── core/          Dominio puro: máquina del temporizador, árbol de tareas,
+│                  rachas, esquemas de validación. Sin React ni DOM.
+├── lib/           Infraestructura: persistencia, seguridad, audio, i18n.
+├── features/      Timer, tareas, ajustes, desafío diario.
+├── components/    Ensō, sellos hanko, escenas de fondo, primitivos.
+├── workers/       El latido del temporizador.
+└── proxy.ts       CSP con nonce y negociación de idioma.
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Licencia
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+MIT. Ver [`LICENSE`](./LICENSE).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+La Técnica Pomodoro fue creada por Francesco Cirillo. Este proyecto no está
+afiliado con él ni con ninguna marca relacionada.
