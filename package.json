@@ -25,7 +25,7 @@
     "eslint-config-next": "16.3.0",
     "sharp": "^0.35.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^7"
   },
   "description": "Temporizador Pomodoro con tareas anidadas, rachas y sonido ambiente. Sin cuenta y sin servidor.",
   "license": "MIT"
