@@ -565,6 +565,20 @@ function WeekStrip() {
   const { t, locale } = useI18n();
   const stats = useAppSelector((state) => state.stats);
   const now = useNow();
+  // El servidor desconoce la zona horaria del navegador. Hasta hidratar,
+  // las etiquetas deben ser idénticas incluso a ambos lados de medianoche.
+  if (now === 0) {
+    return (
+      <div className="week-strip" aria-hidden="true">
+        {Array.from({ length: 7 }, (_, index) => (
+          <div key={index}>
+            <span>—</span>
+            <i />
+          </div>
+        ))}
+      </div>
+    );
+  }
   const week = recentDays(stats, 7, now);
   const peak = Math.max(
     stats.dailyGoal,
