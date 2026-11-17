@@ -40,24 +40,17 @@ export function TaskPanel() {
 
   return (
     <section className="tasks-panel" aria-labelledby="tasks-heading">
-      <header className="tasks-header">
-        <div className="section-heading">
-          <Icon name="check" width="18" height="18" />
-          <h2 id="tasks-heading">{t.tasks.title}</h2>
-          <span className="task-count">{tasks.length - doneCount}</span>
-        </div>
-        <span className="task-done-count">
-          {doneCount}/{tasks.length}
-        </span>
-      </header>
-      <p className="tasks-subtitle">{t.workspace.taskHint}</p>
+      <h2 id="tasks-heading" className="sr-only">
+        {t.tasks.title}
+      </h2>
       <form onSubmit={handleSubmit} className="task-form">
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           maxLength={MAX_TASK_TITLE_LENGTH}
-          placeholder={t.tasks.placeholder}
-          aria-label={t.tasks.placeholder}
+          placeholder={t.simple.taskPlaceholder}
+          aria-label={t.simple.taskPlaceholder}
+          autoFocus
           disabled={limitReached}
         />
         <button
@@ -76,15 +69,7 @@ export function TaskPanel() {
       )}
       <div className="task-list scrollbar-ink">
         {tree.length === 0 ? (
-          <div className="tasks-empty">
-            <span className="empty-task-art" aria-hidden="true">
-              <Icon name="check" width="28" height="28" />
-              <i />
-              <i />
-            </span>
-            <h3>{t.workspace.emptyTitle}</h3>
-            <p>{t.workspace.emptyBody}</p>
-          </div>
+          <p className="tasks-empty">{t.simple.taskEmpty}</p>
         ) : (
           <ul aria-label={t.tasks.ariaList}>
             {tree.map((node) => (

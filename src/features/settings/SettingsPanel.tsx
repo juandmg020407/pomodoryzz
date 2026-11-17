@@ -9,6 +9,9 @@ import {
 } from "react";
 
 import { SCENES } from "@/components/backgrounds/scenes";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
+import { ChallengePanel } from "@/features/challenge/ChallengePanel";
+import { PictureInPictureButton } from "@/features/timer/PictureInPictureButton";
 import { SETTINGS_LIMITS } from "@/core/timer/types";
 import { AMBIENCES, type AmbienceId } from "@/lib/audio/engine";
 import { useI18n } from "@/lib/i18n/provider";
@@ -20,6 +23,7 @@ import { StatsSection } from "./StatsSection";
 interface SettingsPanelProps {
   open: boolean;
   onClose: () => void;
+  onShowBackground?: () => void;
 }
 
 /**
@@ -28,7 +32,11 @@ interface SettingsPanelProps {
  * Se monta como un diálogo modal accesible: atrapa el foco mientras está
  * abierto, se cierra con Escape y devuelve el foco al botón que lo abrió.
  */
-export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
+export function SettingsPanel({
+  open,
+  onClose,
+  onShowBackground,
+}: SettingsPanelProps) {
   const { t, locale } = useI18n();
   const actions = useActions();
 
@@ -169,7 +177,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
         <div className="space-y-7 px-5 py-6">
           {/* ------------------------------------------------ Duraciones */}
-          <Section title={t.settings.durations}>
+          <Section title={t.settings.durations} defaultOpen>
             <NumberRow
               label={t.settings.focusMinutes}
               value={settings.focusMinutes}
@@ -213,6 +221,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
           {/* --------------------------------------------- Comportamiento */}
           <Section title={t.settings.behaviour}>
+            <PictureInPictureButton showLabel />
             <ToggleRow
               label={t.settings.autoStartBreaks}
               checked={settings.autoStartBreaks}
@@ -268,6 +277,11 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
           {/* -------------------------------------------------- Apariencia */}
           <Section title={t.settings.appearance}>
+            {onShowBackground && (
+              <button className="settings-preview" onClick={onShowBackground}>
+                {t.simple.immersive}
+              </button>
+            )}
             <p className="eyebrow pb-1">{t.background.presets}</p>
             <div className="grid grid-cols-2 gap-2">
               {SCENES.map((scene) => (
@@ -357,8 +371,9 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
           </Section>
 
           {/* ----------------------------------------------- Estadísticas */}
-          <Section title={t.stats.title}>
+          <Section title={t.simple.history}>
             <StatsSection />
+            <ChallengePanel />
           </Section>
 
           {/* ------------------------------------------------------ Datos */}
@@ -410,6 +425,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
               </button>
             )}
           </Section>
+          <LanguageSwitcher current={locale} />
         </div>
       </div>
     </>
@@ -418,14 +434,20 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
 /* -------------------------------------------------------------------------- */
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  children,
+  defaultOpen = false,
+}: {
+  title: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
   return (
-    <section className="space-y-3">
-      <h3 className="eyebrow border-b border-[var(--paper-edge)] pb-2">
-        {title}
-      </h3>
-      {children}
-    </section>
+    <details className="settings-section" open={defaultOpen}>
+      <summary>{title}</summary>
+      <div className="space-y-4">{children}</div>
+    </details>
   );
 }
 

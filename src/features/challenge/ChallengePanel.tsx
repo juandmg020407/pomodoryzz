@@ -42,9 +42,6 @@ export function ChallengePanel() {
         <h2 id="challenge-heading" className="eyebrow">
           {t.challenge.title}
         </h2>
-        <span className="kanji text-sm text-[var(--text-faint)]">
-          {t.challenge.kanji}
-        </span>
       </header>
 
       <div className="flex items-baseline justify-between gap-2">

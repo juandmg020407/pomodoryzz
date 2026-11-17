@@ -19,7 +19,11 @@ import { useTimerEngine } from "./useTimerEngine";
  * componente de la página y su botón controla el temporizador de verdad, no una
  * copia sincronizada.
  */
-export function PictureInPictureButton() {
+export function PictureInPictureButton({
+  showLabel = false,
+}: {
+  showLabel?: boolean;
+}) {
   const { t } = useI18n();
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
 
@@ -95,7 +99,7 @@ export function PictureInPictureButton() {
         }}
         aria-label={pipWindow !== null ? t.pip.close : t.pip.open}
         title={pipWindow !== null ? t.pip.close : t.pip.hint}
-        className={`grid h-9 w-9 place-items-center rounded-[2px] transition-colors hover:bg-[var(--paper-2)] ${
+        className={`${showLabel ? "flex items-center gap-2 py-2 text-sm" : "grid h-9 w-9 place-items-center"} rounded-[2px] transition-colors hover:bg-[var(--paper-2)] ${
           pipWindow !== null
             ? "text-[var(--accent)]"
             : "text-[var(--text-muted)] hover:text-[var(--text-strong)]"
@@ -111,8 +115,18 @@ export function PictureInPictureButton() {
           aria-hidden="true"
         >
           <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
-          <rect x="8" y="8" width="5.5" height="4.5" rx="1" fill="currentColor" />
+          <rect
+            x="8"
+            y="8"
+            width="5.5"
+            height="4.5"
+            rx="1"
+            fill="currentColor"
+          />
         </svg>
+        {showLabel && (
+          <span>{pipWindow !== null ? t.pip.close : t.pip.open}</span>
+        )}
       </button>
 
       {pipWindow !== null &&
@@ -165,7 +179,10 @@ function PipContent() {
  */
 declare global {
   interface DocumentPictureInPicture {
-    requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
+    requestWindow(options?: {
+      width?: number;
+      height?: number;
+    }): Promise<Window>;
     readonly window: Window | null;
   }
 

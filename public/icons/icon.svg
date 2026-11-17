@@ -1,9 +1,0 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Un reloj sencillo, con el mismo verde y trazo de la aplicación. -->
-  <rect width="512" height="512" rx="122" fill="#bad5a5"/>
-  <g fill="none" stroke="#26351f" stroke-width="23" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M211 97h90M256 98v39M367 144l20-20"/>
-    <circle cx="256" cy="285" r="146"/>
-    <path d="M256 202v92l55 38"/>
-  </g>
-</svg>

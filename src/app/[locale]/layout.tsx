@@ -79,7 +79,7 @@ export async function generateMetadata({
     },
     robots: { index: true, follow: true },
     icons: {
-      icon: "/icons/icon.svg",
+      icon: "/icons/icon-192.png",
       apple: "/icons/apple-touch-icon.png",
     },
   };

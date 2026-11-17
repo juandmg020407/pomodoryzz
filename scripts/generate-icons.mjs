@@ -1,5 +1,5 @@
 /**
- * Genera los PNG del manifiesto a partir del SVG del icono.
+ * Genera los iconos desde la silueta creada con el modelo de imágenes.
  *
  * Se ejecuta a mano (`npm run icons`) y el resultado se versiona: no hace falta
  * que `sharp` participe en el build de producción ni en el de Vercel.
@@ -13,27 +13,28 @@ import sharp from "sharp";
 const here = dirname(fileURLToPath(import.meta.url));
 const iconsDir = resolve(here, "..", "public", "icons");
 
-const source = await readFile(resolve(iconsDir, "icon.svg"));
+const source = await readFile(
+  resolve(here, "..", "public", "brand", "logo-original.png"),
+);
 
 /**
  * Variante enmascarable: Android recorta el icono en formas distintas según el
- * lanzador, y solo garantiza que se vea el 80% central. El ensō se reduce para
+ * lanzador, y solo garantiza que se vea el 80% central. La silueta se reduce para
  * que ningún recorte se lo coma.
  */
-const maskable = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-     <rect width="512" height="512" fill="#0b0a09"/>
-     <g transform="translate(256 256) scale(0.66) translate(-256 -256)">
-       ${source
-         .toString("utf8")
-         .replace(/<\?xml.*?\?>/, "")
-         .replace(/<svg[^>]*>/, "")
-         .replace("</svg>", "")}
-     </g>
-   </svg>`,
-);
+const smallMark = await sharp(source)
+  .resize(330, 330, { fit: "contain" })
+  .png()
+  .toBuffer();
+const maskable = await sharp({
+  create: { width: 512, height: 512, channels: 4, background: "#171a17" },
+})
+  .composite([{ input: smallMark, gravity: "center" }])
+  .png()
+  .toBuffer();
 
 const targets = [
+  { name: "logo-mark.png", size: 256, input: source },
   { name: "icon-192.png", size: 192, input: source },
   { name: "icon-512.png", size: 512, input: source },
   { name: "apple-touch-icon.png", size: 180, input: source },

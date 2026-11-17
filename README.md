@@ -12,14 +12,14 @@ Sin cuenta · sin servidor · sin seguimiento · sin funciones de pago
 
 ## Qué es
 
-Un espacio de trabajo con un temporizador legible, una lista de tareas y el
-progreso del día a mano. La interfaz usa verdes suaves sobre un fondo oscuro,
-con un modo de concentración que aparta los paneles y deja solo el reloj.
-El historial conserva los sellos por sesión y las rachas diarias.
+La pantalla principal muestra el reloj, los modos y el botón de empezar o
+pausar. Las tareas se abren en un panel; el historial y las opciones avanzadas
+están dentro de Ajustes. El logo es una silueta de un vencejo creada con el
+modelo de generación de imágenes; su original y prompt están en `public/brand/`.
 
 ## Funciones
 
-- **Tres ritmos rápidos:** 25/5, 50/10 y 90/15, además de duraciones propias.
+- **Duraciones editables** para concentración y descansos desde Ajustes.
 - **Modo concentración:** tecla `F` para entrar y `Escape` para volver. La
   barra espaciadora inicia y pausa sin interferir con formularios y controles.
 - **Tarea activa junto al reloj:** la primera se enfoca automáticamente; las
@@ -119,7 +119,7 @@ npm run dev          # http://localhost:3000
 | `npm run build` | Build de producción |
 | `npm run start` | Sirve el build |
 | `npm run lint` | ESLint |
-| `npm run icons` | Regenera los PNG del manifiesto desde `icon.svg` |
+| `npm run icons` | Regenera los iconos desde `public/brand/logo-original.png` |
 
 Las convenciones del repositorio están en [`AGENTS.md`](./AGENTS.md).
 

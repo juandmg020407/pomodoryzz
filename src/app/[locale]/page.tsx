@@ -33,14 +33,6 @@ export default async function HomePage({
         description: t.meta.description,
         offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
       },
-      {
-        "@type": "FAQPage",
-        mainEntity: t.landing.faq.map((item) => ({
-          "@type": "Question",
-          name: item.q,
-          acceptedAnswer: { "@type": "Answer", text: item.a },
-        })),
-      },
     ],
   };
 

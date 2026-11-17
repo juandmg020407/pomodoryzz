@@ -13,11 +13,11 @@
  *   · Resto de GET      → caché primero con revalidación en segundo plano.
  */
 
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL_CACHE = `pomodoryzz-shell-${VERSION}`;
 const RUNTIME_CACHE = `pomodoryzz-runtime-${VERSION}`;
 
-const SHELL_ASSETS = ["/es", "/en", "/icons/icon.svg", "/manifest.webmanifest"];
+const SHELL_ASSETS = ["/es", "/en", "/icons/icon-192.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
