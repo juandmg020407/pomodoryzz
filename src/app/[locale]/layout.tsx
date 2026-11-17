@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
@@ -16,17 +16,14 @@ import "../globals.css";
  * puede reflejar el idioma real de la página en vez de uno fijo.
  */
 
-const mincho = Shippori_Mincho({
-  variable: "--font-mincho",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const gothic = Zen_Kaku_Gothic_New({
+const sans = Geist({
   variable: "--font-gothic",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
+  display: "swap",
+});
+const mono = Geist_Mono({
+  variable: "--font-mincho",
+  subsets: ["latin"],
   display: "swap",
 });
 
@@ -45,10 +42,6 @@ const gothic = Zen_Kaku_Gothic_New({
  * no consulta ninguna base de datos y toda la interacción ocurre en cliente.
  */
 export const dynamic = "force-dynamic";
-
-export function generateStaticParams() {
-  return LOCALES.map((locale) => ({ locale }));
-}
 
 export async function generateMetadata({
   params,
@@ -93,7 +86,7 @@ export async function generateMetadata({
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0b0a09",
+  themeColor: "#171a17",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -115,7 +108,7 @@ export default async function LocaleLayout({
   return (
     <html
       lang={locale}
-      className={`${mincho.variable} ${gothic.variable} h-full`}
+      className={`${sans.variable} ${mono.variable} h-full`}
       suppressHydrationWarning
     >
       <body className="min-h-full">

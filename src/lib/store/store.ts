@@ -17,7 +17,6 @@ import {
   createInitialState,
   durationFor,
   pause,
-  remainingAt,
   reset,
   start,
   switchMode,
@@ -86,6 +85,8 @@ export interface AppStore {
   selectMode(mode: TimerMode): void;
   /** Cierra la fase actual, la acredita y pasa a la siguiente. */
   completePhase(now: number): void;
+  /** Salta sin inventar sesiones ni acreditar tiempo sin trabajar. */
+  skipPhase(now: number): void;
   /** Suma a la tarea enfocada el tiempo transcurrido desde el último crédito. */
   creditElapsed(now: number): void;
 
@@ -143,19 +144,22 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
    * si el portátil estuvo suspendido dos horas durante un pomodoro de 25
    * minutos, se acreditan como mucho esos 25 minutos y nunca más.
    */
-  function applyCredit(now: number, capMs: number): void {
-    const { focusedTaskId, lastCreditAt } = state;
-    if (focusedTaskId === null || lastCreditAt === null) return;
-
-    const delta = Math.min(Math.max(0, now - lastCreditAt), Math.max(0, capMs));
-    if (delta <= 0) {
-      set({ lastCreditAt: now });
+  function applyCredit(now: number): void {
+    const { focusedTaskId, lastCreditAt, timer } = state;
+    if (
+      focusedTaskId === null ||
+      lastCreditAt === null ||
+      timer.mode !== "focus" ||
+      timer.status !== "running" ||
+      timer.endsAt === null
+    )
       return;
-    }
-
+    const until = Math.min(now, timer.endsAt);
+    const delta = Math.min(timer.durationMs, Math.max(0, until - lastCreditAt));
+    if (delta <= 0) return;
     set({
       tasks: creditTime(state.tasks, focusedTaskId, delta),
-      lastCreditAt: now,
+      lastCreditAt: until,
     });
     persistTasks();
   }
@@ -164,13 +168,23 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
     // Otra pestaña cambió algo: releer solo esa porción.
     switch (key) {
       case STORAGE_KEYS.timer:
-        set({ timer: adapter.read(STORAGE_KEYS.timer, timerStateSchema, state.timer) });
+        set({
+          timer: adapter.read(
+            STORAGE_KEYS.timer,
+            timerStateSchema,
+            state.timer,
+          ),
+        });
         break;
       case STORAGE_KEYS.tasks:
-        set({ tasks: adapter.read(STORAGE_KEYS.tasks, tasksSchema, state.tasks) });
+        set({
+          tasks: adapter.read(STORAGE_KEYS.tasks, tasksSchema, state.tasks),
+        });
         break;
       case STORAGE_KEYS.stats:
-        set({ stats: adapter.read(STORAGE_KEYS.stats, statsSchema, state.stats) });
+        set({
+          stats: adapter.read(STORAGE_KEYS.stats, statsSchema, state.stats),
+        });
         break;
       case STORAGE_KEYS.settings:
         set({
@@ -200,7 +214,9 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
         });
         break;
       case STORAGE_KEYS.audio:
-        set({ audio: adapter.read(STORAGE_KEYS.audio, audioSchema, state.audio) });
+        set({
+          audio: adapter.read(STORAGE_KEYS.audio, audioSchema, state.audio),
+        });
         break;
     }
   });
@@ -236,7 +252,11 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
         appearanceSchema,
         DEFAULT_APPEARANCE,
       );
-      const audio = adapter.read(STORAGE_KEYS.audio, audioSchema, DEFAULT_AUDIO);
+      const audio = adapter.read(
+        STORAGE_KEYS.audio,
+        audioSchema,
+        DEFAULT_AUDIO,
+      );
 
       const saved = adapter.read(
         STORAGE_KEYS.timer,
@@ -251,7 +271,8 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
         tasks,
         // Una tarea enfocada que ya no existe deja de estarlo.
         focusedTaskId:
-          focusedTaskId !== null && tasks.some((task) => task.id === focusedTaskId)
+          focusedTaskId !== null &&
+          tasks.some((task) => task.id === focusedTaskId)
             ? focusedTaskId
             : null,
         stats,
@@ -264,7 +285,11 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
       // Si el temporizador venía corriendo y su hora de fin ya pasó mientras la
       // pestaña estaba cerrada, la sesión se acredita igualmente: es lo que
       // esperaría cualquiera que cerró el portátil con un pomodoro en marcha.
-      if (saved.status === "running" && saved.endsAt !== null && saved.endsAt <= now) {
+      if (
+        saved.status === "running" &&
+        saved.endsAt !== null &&
+        saved.endsAt <= now
+      ) {
         store.completePhase(saved.endsAt);
       } else {
         emit();
@@ -278,11 +303,21 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
 
     toggleTimer(now) {
       const wasRunning = state.timer.status === "running";
-      const timer = wasRunning ? pause(state.timer, now) : start(state.timer, now);
+      if (
+        wasRunning &&
+        state.timer.endsAt !== null &&
+        state.timer.endsAt <= now
+      ) {
+        store.completePhase(state.timer.endsAt);
+        return;
+      }
+      const timer = wasRunning
+        ? pause(state.timer, now)
+        : start(state.timer, now);
 
       // Al pausar hay que liquidar el tiempo pendiente antes de cortar el conteo.
       if (wasRunning) {
-        applyCredit(now, remainingAt(state.timer, now) + state.timer.durationMs);
+        applyCredit(now);
       }
 
       set({
@@ -293,6 +328,7 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
     },
 
     resetTimer() {
+      applyCredit(Date.now());
       set({
         timer: reset(state.timer, state.settings),
         lastCreditAt: null,
@@ -301,6 +337,7 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
     },
 
     selectMode(mode) {
+      applyCredit(Date.now());
       set({
         timer: switchMode(state.timer, mode, state.settings),
         lastCreditAt: null,
@@ -310,10 +347,12 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
 
     completePhase(now) {
       const finished = state.timer;
+      // El worker y la resincronización pueden avisar del mismo vencimiento.
+      if (finished.status !== "running" || finished.endsAt !== now) return;
 
       // Liquidar el tiempo que quedaba por acreditar de esta fase.
       if (finished.mode === "focus") {
-        applyCredit(now, finished.durationMs);
+        applyCredit(now);
       }
 
       const focusMs = finished.mode === "focus" ? finished.durationMs : 0;
@@ -336,13 +375,29 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
       persistStats();
     },
 
+    skipPhase(now) {
+      applyCredit(now);
+      const mode = state.timer.mode === "focus" ? "shortBreak" : "focus";
+      set({
+        timer: switchMode(state.timer, mode, state.settings),
+        lastCreditAt: null,
+      });
+      persistTimer();
+    },
+
     creditElapsed(now) {
-      if (state.timer.status !== "running" || state.timer.mode !== "focus") return;
-      applyCredit(now, remainingAt(state.timer, now) + 1000);
+      if (state.timer.status !== "running" || state.timer.mode !== "focus")
+        return;
+      applyCredit(now);
     },
 
     updateSettings(patch) {
-      const settings = { ...state.settings, ...patch };
+      const parsed = timerSettingsSchema.safeParse({
+        ...state.settings,
+        ...patch,
+      });
+      if (!parsed.success) return;
+      const settings = parsed.data;
       set({ settings, timer: applySettings(state.timer, settings) });
       adapter.write(STORAGE_KEYS.settings, settings);
       persistTimer();
@@ -351,7 +406,9 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
     setDailyGoal(goal) {
       const stats = {
         ...state.stats,
-        dailyGoal: Math.round(clampNumber(goal, 1, 50, DEFAULT_STATS.dailyGoal)),
+        dailyGoal: Math.round(
+          clampNumber(goal, 1, 50, DEFAULT_STATS.dailyGoal),
+        ),
       };
       set({ stats });
       persistStats();
@@ -359,6 +416,10 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
 
     claimReward(now) {
       const today = dayKey(now);
+      if (
+        (state.stats.days[today]?.completedFocus ?? 0) < state.stats.dailyGoal
+      )
+        return;
       if (state.stats.claimedDates.includes(today)) return;
 
       set({
@@ -381,6 +442,7 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
     },
 
     removeTask(id) {
+      applyCredit(Date.now());
       const tasks = removeTask(state.tasks, id);
       const stillExists = tasks.some((task) => task.id === state.focusedTaskId);
 
@@ -394,8 +456,17 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
     },
 
     toggleTask(id) {
-      set({ tasks: toggleTask(state.tasks, id) });
+      applyCredit(Date.now());
+      const tasks = toggleTask(state.tasks, id);
+      const active = tasks.find((task) => task.id === state.focusedTaskId);
+      const focusedTaskId = active && !active.done ? active.id : null;
+      set({
+        tasks,
+        focusedTaskId,
+        lastCreditAt: focusedTaskId ? state.lastCreditAt : null,
+      });
       persistTasks();
+      adapter.write(STORAGE_KEYS.focusedTask, focusedTaskId);
     },
 
     moveTask(id, direction) {
@@ -404,6 +475,7 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
     },
 
     clearCompletedTasks() {
+      applyCredit(Date.now());
       const tasks = clearCompleted(state.tasks);
       const stillExists = tasks.some((task) => task.id === state.focusedTaskId);
 
@@ -418,26 +490,41 @@ export function createAppStore(adapter: PersistenceAdapter): AppStore {
       // Liquidar lo acumulado en la tarea anterior antes de mover el foco, o su
       // tiempo acabaría cargándose a la tarea nueva.
       if (state.timer.status === "running" && state.timer.mode === "focus") {
-        applyCredit(now, remainingAt(state.timer, now) + 1000);
+        applyCredit(now);
       }
 
-      const next = id === state.focusedTaskId ? null : id;
+      const next =
+        id === state.focusedTaskId ||
+        !state.tasks.some((task) => task.id === id && !task.done)
+          ? null
+          : id;
       set({
         focusedTaskId: next,
         lastCreditAt:
-          next !== null && state.timer.status === "running" ? now : null,
+          next !== null &&
+          state.timer.status === "running" &&
+          state.timer.mode === "focus"
+            ? now
+            : null,
       });
       adapter.write(STORAGE_KEYS.focusedTask, next);
     },
 
     updateAppearance(patch) {
-      const appearance = { ...state.appearance, ...patch };
+      const parsed = appearanceSchema.safeParse({
+        ...state.appearance,
+        ...patch,
+      });
+      if (!parsed.success) return;
+      const appearance = parsed.data;
       set({ appearance });
       adapter.write(STORAGE_KEYS.appearance, appearance);
     },
 
     updateAudio(patch) {
-      const audio = { ...state.audio, ...patch };
+      const parsed = audioSchema.safeParse({ ...state.audio, ...patch });
+      if (!parsed.success) return;
+      const audio = parsed.data;
       set({ audio });
       adapter.write(STORAGE_KEYS.audio, audio);
     },

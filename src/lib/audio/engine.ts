@@ -27,6 +27,11 @@ function getContext(): AudioContext | null {
   return context;
 }
 
+/** Prepara el aviso durante un gesto real para que pueda sonar al vencer. */
+export function unlockAudio(): void {
+  getContext();
+}
+
 /**
  * Campana de cuenco (rin) para el final de cada fase.
  *

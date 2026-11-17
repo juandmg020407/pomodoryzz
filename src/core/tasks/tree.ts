@@ -1,4 +1,4 @@
-import { sanitizeText } from "@/lib/security/sanitize";
+import { sanitizeText } from "../text";
 
 import {
   MAX_TASKS,

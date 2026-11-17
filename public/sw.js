@@ -13,7 +13,7 @@
  *   · Resto de GET      → caché primero con revalidación en segundo plano.
  */
 
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `pomodoryzz-shell-${VERSION}`;
 const RUNTIME_CACHE = `pomodoryzz-runtime-${VERSION}`;
 

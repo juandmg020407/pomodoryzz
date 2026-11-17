@@ -2,7 +2,7 @@
 
 # pomodoryzz
 
-**Un temporizador Pomodoro donde el progreso es una pincelada de tinta.**
+**Tu espacio para concentrarte. Una cosa a la vez.**
 
 Sin cuenta · sin servidor · sin seguimiento · sin funciones de pago
 
@@ -12,15 +12,21 @@ Sin cuenta · sin servidor · sin seguimiento · sin funciones de pago
 
 ## Qué es
 
-Un temporizador Pomodoro completo, construido alrededor de una idea visual: el
-anillo de progreso no es una barra ni un arco de grosor constante, sino un
-**ensō** —el círculo que la caligrafía zen pinta de un solo trazo— que se va
-pintando conforme avanza la sesión. Cuando el círculo se cierra, el pomodoro
-está completo. Cada sesión terminada estampa un **sello hanko** en el registro
-del día.
+Un espacio de trabajo con un temporizador legible, una lista de tareas y el
+progreso del día a mano. La interfaz usa verdes suaves sobre un fondo oscuro,
+con un modo de concentración que aparta los paneles y deja solo el reloj.
+El historial conserva los sellos por sesión y las rachas diarias.
 
 ## Funciones
 
+- **Tres ritmos rápidos:** 25/5, 50/10 y 90/15, además de duraciones propias.
+- **Modo concentración:** tecla `F` para entrar y `Escape` para volver. La
+  barra espaciadora inicia y pausa sin interferir con formularios y controles.
+- **Tarea activa junto al reloj:** la primera se enfoca automáticamente; las
+  tareas se pueden renombrar y completar desde el panel.
+- **Panel de progreso:** minutos, sesiones, racha y actividad de la semana,
+  calculados con los datos reales del navegador. Saltar una fase no cuenta como
+  un pomodoro terminado.
 - **Ciclos Pomodoro** configurables: concentración, descanso corto y descanso
   largo, con arranque automático opcional por separado para cada tipo.
 - **Tareas anidadas con registro de tiempo.** Marcas una tarea como foco y los
@@ -52,7 +58,7 @@ pierdan todos los pulsos la cuenta sigue siendo exacta. Cierra el portátil a
 mitad de un pomodoro: al volver, la sesión está donde tocaba, y si venció
 mientras no estabas, se acredita igual.
 
-### 2. El ensō es un polígono, no un trazo
+### 2. El reloj principal es ligero; el ensō se conserva en la ventana flotante
 
 Un `stroke` tiene grosor constante: es una tubería. Un trazo de pincel nace fino
 cuando las cerdas tocan el papel, engorda con la presión y se afila al

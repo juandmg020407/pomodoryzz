@@ -8,6 +8,7 @@ import {
   setAmbienceVolume,
   startAmbience,
   stopAmbience,
+  unlockAudio,
 } from "@/lib/audio/engine";
 import { useI18n } from "@/lib/i18n/provider";
 import { useAppSelector } from "@/lib/store/provider";
@@ -25,6 +26,20 @@ export function usePhaseAlerts(): void {
   const settings = useAppSelector((state) => state.settings);
 
   const lastHandled = useRef<number | null>(null);
+
+  useEffect(() => {
+    function prepare(): void {
+      unlockAudio();
+      document.removeEventListener("pointerdown", prepare);
+      document.removeEventListener("keydown", prepare);
+    }
+    document.addEventListener("pointerdown", prepare);
+    document.addEventListener("keydown", prepare);
+    return () => {
+      document.removeEventListener("pointerdown", prepare);
+      document.removeEventListener("keydown", prepare);
+    };
+  }, []);
 
   useEffect(() => {
     if (completion === null) return;

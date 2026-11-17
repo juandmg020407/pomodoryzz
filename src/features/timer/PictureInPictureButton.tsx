@@ -67,7 +67,7 @@ export function PictureInPictureButton() {
       pip.document.documentElement.className =
         document.documentElement.className;
       pip.document.body.style.margin = "0";
-      pip.document.body.style.background = "#0b0a09";
+      pip.document.body.style.background = "#171a17";
 
       pip.addEventListener("pagehide", () => {
         setPipWindow(null);

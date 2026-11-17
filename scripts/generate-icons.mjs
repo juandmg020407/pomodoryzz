@@ -24,7 +24,11 @@ const maskable = Buffer.from(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
      <rect width="512" height="512" fill="#0b0a09"/>
      <g transform="translate(256 256) scale(0.66) translate(-256 -256)">
-       ${source.toString("utf8").replace(/<\?xml.*?\?>/, "").replace(/<svg[^>]*>/, "").replace("</svg>", "")}
+       ${source
+         .toString("utf8")
+         .replace(/<\?xml.*?\?>/, "")
+         .replace(/<svg[^>]*>/, "")
+         .replace("</svg>", "")}
      </g>
    </svg>`,
 );
@@ -45,7 +49,9 @@ for (const { name, size, input } of targets) {
     .toBuffer();
 
   await writeFile(resolve(iconsDir, name), output);
-  console.log(`  ✓ ${name} (${size}×${size}, ${(output.length / 1024).toFixed(1)} kB)`);
+  console.log(
+    `  ✓ ${name} (${size}×${size}, ${(output.length / 1024).toFixed(1)} kB)`,
+  );
 }
 
 // El favicon clásico que Next sirve desde src/app.
@@ -53,5 +59,23 @@ const favicon = await sharp(source, { density: 400 })
   .resize(32, 32)
   .png({ compressionLevel: 9 })
   .toBuffer();
-await writeFile(resolve(here, "..", "public", "icons", "favicon-32.png"), favicon);
+await writeFile(
+  resolve(here, "..", "public", "icons", "favicon-32.png"),
+  favicon,
+);
 console.log("  ✓ favicon-32.png");
+
+// ICO con PNG incrustado: el favicon clásico también sigue la marca actual.
+const header = Buffer.alloc(22);
+header.writeUInt16LE(1, 2);
+header.writeUInt16LE(1, 4);
+header[6] = 32;
+header[7] = 32;
+header.writeUInt16LE(1, 10);
+header.writeUInt16LE(32, 12);
+header.writeUInt32LE(favicon.length, 14);
+header.writeUInt32LE(22, 18);
+await writeFile(
+  resolve(here, "..", "src", "app", "favicon.ico"),
+  Buffer.concat([header, favicon]),
+);

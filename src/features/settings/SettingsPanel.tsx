@@ -127,26 +127,23 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
       <div
         ref={panelRef}
+        inert={!open}
         role="dialog"
         aria-modal="true"
         aria-label={t.settings.title}
         tabIndex={-1}
-        className={`shoji scrollbar-ink fixed top-0 right-0 z-50 h-full w-full max-w-[26rem] overflow-y-auto rounded-none border-y-0 border-r-0 transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none ${
+        className={`settings-drawer ${open ? "is-open" : ""} shoji scrollbar-ink fixed top-0 right-0 z-50 h-full w-full max-w-[26rem] overflow-y-auto rounded-none border-y-0 border-r-0 transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
         // El cajón necesita un fondo más denso que el resto de superficies
         // shoji: es una capa de lectura larga, y con la translucidez del panel
         // el contenido de la página se transparentaba tras el texto.
         style={{
-          background:
-            "linear-gradient(180deg, rgb(14 12 11 / 0.94), rgb(9 8 7 / 0.97))",
+          background: "#20251f",
         }}
       >
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--paper-edge)] bg-[rgb(11_10_9_/_0.82)] px-5 py-4 backdrop-blur-xl">
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--paper-edge)] bg-[var(--color-ink-900)] px-5 py-4 backdrop-blur-xl">
           <div className="flex items-baseline gap-2.5">
-            <span className="kanji text-sm text-[var(--accent)]">
-              {t.settings.kanji}
-            </span>
             <h2 className="display text-base text-[var(--text-strong)]">
               {t.settings.title}
             </h2>
@@ -336,7 +333,9 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                 <AmbienceChip
                   key={ambience.id}
                   label={ambience.label[locale]}
-                  active={audio.ambiencePlaying && audio.ambienceId === ambience.id}
+                  active={
+                    audio.ambiencePlaying && audio.ambienceId === ambience.id
+                  }
                   onClick={() => {
                     actions.updateAudio({
                       ambienceId: ambience.id as AmbienceId,
@@ -422,7 +421,9 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h3 className="eyebrow border-b border-[var(--paper-edge)] pb-2">{title}</h3>
+      <h3 className="eyebrow border-b border-[var(--paper-edge)] pb-2">
+        {title}
+      </h3>
       {children}
     </section>
   );
